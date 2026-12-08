@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Additional build output
 [Oo]ut/
+
+# Frontend generated build output
+frontend/dist/
