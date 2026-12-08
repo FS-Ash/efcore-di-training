@@ -46,4 +46,35 @@ public class MembershipRenewalIntegrationTests
             $"Membership for member ID {memberId} not found.",
             problem.Detail);
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task GetRenewalStatus_WhenMemberIdIsInvalid_ShouldReturnValidationProblemDetails(
+    int memberId)
+    {
+        using var factory = new SqliteWebApplicationFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(
+            $"/api/membership-renewal/{memberId}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        Assert.Equal(
+            "application/problem+json",
+            response.Content.Headers.ContentType?.MediaType);
+
+        var problem = await response.Content
+            .ReadFromJsonAsync<ValidationProblemDetails>();
+
+        Assert.NotNull(problem);
+        Assert.Equal(400, problem.Status);
+
+        Assert.True(problem.Errors.ContainsKey("memberId"));
+
+        Assert.Contains(
+            "Member ID must be greater than zero.",
+            problem.Errors["memberId"]);
+    }
 }

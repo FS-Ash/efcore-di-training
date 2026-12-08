@@ -27,6 +27,7 @@ namespace TrainingPlan.Services
 
             if (order.Status == "Approved")
             {
+                _logger.LogInformation("Order already approved; no-op. OrderId: {OrderId}", orderId);
                 return;
             }
 

@@ -5,6 +5,7 @@ using TrainingPlan.Models;
 using TrainingPlan.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using TrainingPlan.Exceptions;
+using TrainingPlan.Tests.Interceptors;
 
 namespace TrainingPlan.Tests
 {
@@ -40,8 +41,8 @@ namespace TrainingPlan.Tests
 
             await using (var verifyDb = new AppDbContext(options))
             {
-                var order = await verifyDb.Orders.SingleAsync(o => o.OrderId == 1);
-                var audit = await verifyDb.OrderAuditLogs.SingleAsync(a => a.OrderId == 1);
+                var order = await verifyDb.Orders.SingleAsync(o => o.OrderId == orderId);
+                var audit = await verifyDb.OrderAuditLogs.SingleAsync(a => a.OrderId == orderId);
                 Assert.Equal("Approved", order.Status);
                 Assert.Equal("Approved", audit.Action);
             }

@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
+namespace TrainingPlan.Tests.Interceptors;
+
 public sealed class FailBeforeTransactionCommit
     : SaveChangesInterceptor
 {

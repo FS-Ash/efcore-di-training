@@ -6,11 +6,11 @@ namespace TrainingPlan.Controllers
     [Route("api/membership-renewal")]
     public class MembershipRenewalController : ControllerBase
     {
-        private readonly MembershipLookupService _lookupCache;
+        private readonly MembershipLookupService _membershipLookupService;
 
-        public MembershipRenewalController(MembershipLookupService lookupCache)
+        public MembershipRenewalController(MembershipLookupService membershipLookupService)
         {
-            _lookupCache = lookupCache;
+            _membershipLookupService = membershipLookupService;
         }
 
         [HttpGet("{memberId:int}")]
@@ -18,9 +18,11 @@ namespace TrainingPlan.Controllers
         {
             if (memberId <= 0)
             {
-                return BadRequest("Member ID must be greater than zero");
+                ModelState.AddModelError(nameof(memberId), "Member ID must be greater than zero.");
+
+                return ValidationProblem(ModelState);
             }
-            var status = await _lookupCache.GetRenewalStatusAsync(memberId);
+            var status = await _membershipLookupService.GetRenewalStatusAsync(memberId);
 
             return Ok(new { MemberId = memberId, Status = status });
         }

@@ -6,6 +6,8 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TrainingPlan.Data;
+using TrainingPlan.Tests.Interceptors;
+using Microsoft.AspNetCore.TestHost;
 
 namespace TrainingPlan.Tests.Infrastructure;
 
@@ -26,7 +28,7 @@ public class SqliteWebApplicationFactory
     protected override void ConfigureWebHost(
         IWebHostBuilder builder)
     {
-        builder.ConfigureServices(services =>
+        builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<AppDbContext>();
