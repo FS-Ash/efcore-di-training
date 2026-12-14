@@ -1,15 +1,11 @@
 ﻿
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using TrainingPlan.Data;
-using TrainingPlan.Models;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using TrainingPlan.Data;
+using TrainingPlan.Models;
 using TrainingPlan.Tests.Infrastructure;
 
 namespace TrainingPlan.Tests;
@@ -22,19 +18,20 @@ public class Day5IntegrationTests
     public async Task IntegratedApproval_ShouldHandleCommitAndRollback(
         bool shouldFail)
     {
-        using var factory = new SqliteWebApplicationFactory(shouldFail);
+        using var factory = new TestWebApplicationFactory(shouldFail);
+        await factory.InitializeDatabaseAsync();
 
         int orderId;
-        // Create database and seed an order.
+
+        // Seed an order.
         using (var scope = factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            await db.Database.EnsureCreatedAsync();
+            var db = scope.ServiceProvider
+                .GetRequiredService<AppDbContext>();
 
             var createOrder = new Order
             {
                 Status = "Pending"
-
             };
 
             db.Orders.Add(createOrder);
@@ -52,12 +49,16 @@ public class Day5IntegrationTests
             $"/api/orders/{orderId}/approve",
             null);
 
-        Assert.True(response.Headers.TryGetValues("X-Correlation-ID", out var correlationIds));
+        Assert.True(response.Headers.TryGetValues(
+            "X-Correlation-ID", out var correlationIds));
+
         Assert.Equal(correlationId, Assert.Single(correlationIds!));
 
         // Verify database state using a fresh DbContext.
         using var verifyScope = factory.Services.CreateScope();
-        var verifyDb = verifyScope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var verifyDb = verifyScope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
 
         var order = await verifyDb.Orders.SingleAsync();
         var auditCount = await verifyDb.OrderAuditLogs.CountAsync();
@@ -94,15 +95,8 @@ public class Day5IntegrationTests
     [Fact]
     public async Task ApproveOrder_WhenOrderNotFound_ShouldReturnProblemDetails()
     {
-        using var factory = new SqliteWebApplicationFactory();
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider
-                .GetRequiredService<AppDbContext>();
-
-            await db.Database.EnsureCreatedAsync();
-        }
+        using var factory = new TestWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
 
         using var client = factory.CreateClient();
 
@@ -112,8 +106,11 @@ public class Day5IntegrationTests
             $"/api/orders/{orderId}/approve",
             null);
 
-        Assert.True(response.Headers.TryGetValues("X-Correlation-ID", out var correlationIds));
-        Assert.False(string.IsNullOrWhiteSpace(Assert.Single(correlationIds!)));
+        Assert.True(response.Headers.TryGetValues(
+            "X-Correlation-ID", out var correlationIds));
+
+        Assert.False(string.IsNullOrWhiteSpace(
+            Assert.Single(correlationIds!)));
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
@@ -127,6 +124,7 @@ public class Day5IntegrationTests
         Assert.NotNull(problem);
         Assert.Equal(404, problem.Status);
         Assert.Equal("Order not found", problem.Title);
+
         Assert.Equal(
             $"Order with ID {orderId} not found.",
             problem.Detail);
@@ -139,7 +137,8 @@ public class Day5IntegrationTests
     [Fact]
     public async Task ApproveOrder_WhenInvalidStatus_ShouldReturnConflict()
     {
-        using var factory = new SqliteWebApplicationFactory();
+        using var factory = new TestWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
 
         int orderId;
 
@@ -147,8 +146,6 @@ public class Day5IntegrationTests
         {
             var db = scope.ServiceProvider
                 .GetRequiredService<AppDbContext>();
-
-            await db.Database.EnsureCreatedAsync();
 
             var order = new Order
             {
@@ -179,6 +176,7 @@ public class Day5IntegrationTests
         Assert.NotNull(problem);
         Assert.Equal(409, problem.Status);
         Assert.Equal("Invalid order state", problem.Title);
+
         Assert.Equal(
             $"Order with ID {orderId} cannot be approved from status 'Cancelled'.",
             problem.Detail);
@@ -197,8 +195,4 @@ public class Day5IntegrationTests
         Assert.Equal("Cancelled", savedOrder.Status);
         Assert.Equal(0, auditCount);
     }
-
 }
-
-
-

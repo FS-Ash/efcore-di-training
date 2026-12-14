@@ -1,9 +1,7 @@
-﻿using System.Net;
+﻿
+using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using TrainingPlan.Data;
 using TrainingPlan.Tests.Infrastructure;
 
 namespace TrainingPlan.Tests;
@@ -13,15 +11,8 @@ public class MembershipRenewalIntegrationTests
     [Fact]
     public async Task GetRenewalStatus_WhenMembershipNotFound_ShouldReturnProblemDetails()
     {
-        using var factory = new SqliteWebApplicationFactory();
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider
-                .GetRequiredService<AppDbContext>();
-
-            await db.Database.EnsureCreatedAsync();
-        }
+        using var factory = new TestWebApplicationFactory();
+        await factory.InitializeDatabaseAsync();
 
         using var client = factory.CreateClient();
 
@@ -42,6 +33,7 @@ public class MembershipRenewalIntegrationTests
         Assert.NotNull(problem);
         Assert.Equal(404, problem.Status);
         Assert.Equal("Membership not found", problem.Title);
+
         Assert.Equal(
             $"Membership for member ID {memberId} not found.",
             problem.Detail);
@@ -51,9 +43,9 @@ public class MembershipRenewalIntegrationTests
     [InlineData(0)]
     [InlineData(-1)]
     public async Task GetRenewalStatus_WhenMemberIdIsInvalid_ShouldReturnValidationProblemDetails(
-    int memberId)
+        int memberId)
     {
-        using var factory = new SqliteWebApplicationFactory();
+        using var factory = new TestWebApplicationFactory();
         using var client = factory.CreateClient();
 
         var response = await client.GetAsync(
