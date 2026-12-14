@@ -46,9 +46,13 @@ jobs:
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            TrainingPlan/packages.lock.json
+            TrainingPlan.Tests/packages.lock.json
 
       - name: Restore dependencies
-        run: dotnet restore TrainingPlan.slnx
+        run: dotnet restore TrainingPlan.slnx --locked-mode
 
       - name: Build backend
         run: dotnet build TrainingPlan.slnx --configuration Release --no-restore
@@ -87,7 +91,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '26.13.0'
+          node-version-file: frontend/.nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
