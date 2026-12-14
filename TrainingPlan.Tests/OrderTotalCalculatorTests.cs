@@ -142,6 +142,9 @@ namespace TrainingPlan.Tests
             Assert.Equal(16.99m, result);
         }
 
+        // Characterizes the current default MidpointRounding.ToEven behavior.
+        // This is not an established pricing business rule.
+        // Any change to the rounding policy requires an explicit business decision.
         [Theory]
         [InlineData(2001, 1000)]
         [InlineData(2003, 1002)]
