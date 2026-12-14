@@ -81,6 +81,40 @@ namespace TrainingPlan.Tests
             Assert.Equal(0m, result);
         }
 
+        // Characterization of a known validation gap,
+        // not an approved pricing business rule.
+        [Fact]
+        public void CalculateTotal_DiscountAbove100_ReturnsNegativeTotal()
+        {
+            var calculator = new OrderTotalCalculator();
+
+            var lines = new List<OrderLine>
+            {
+                new OrderLine("ITEM-001", 100m, 1)
+            };
+
+            decimal result = calculator.CalculateTotal(lines, 110m);
+
+            Assert.Equal(-10m, result);
+        }
+
+        // Characterization of a known validation gap,
+        // not an approved pricing business rule.
+        [Fact]
+        public void CalculateTotal_NegativeQuantity_ReturnsNegativeTotal()
+        {
+            var calculator = new OrderTotalCalculator();
+
+            var lines = new List<OrderLine>
+            {
+                new OrderLine("ITEM-001", 100m, -2)
+            };
+
+            decimal result = calculator.CalculateTotal(lines, 0m);
+
+            Assert.Equal(-200m, result);
+        }
+
         [Fact]
         public void CalculateTotal_FractionalUnitPrice_ReturnsCorrectSubtotal()
         {
