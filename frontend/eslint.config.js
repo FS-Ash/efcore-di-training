@@ -19,13 +19,6 @@ export default [
   },
 
   {
-    files: ['**/*.test.js', '**/*.spec.js'],
-    languageOptions: {
-      globals: globals.vitest,
-    },
-  },
-
-  {
     files: ['*.config.js'],
     languageOptions: {
       globals: globals.node,
