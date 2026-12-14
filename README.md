@@ -236,7 +236,12 @@ dotnet build TrainingPlan.slnx --configuration Release --no-restore
 dotnet test TrainingPlan.slnx --configuration Release --no-build --no-restore --logger "console;verbosity=detailed"
 ```
 
-For SQL Server verification, configure the test connection string using the instructions in the Backend — SQL Server section, then execute:
+For SQL Server verification, repeat the connection string setup in the
+Backend — SQL Server section up to and including
+`Remove-Variable credential, builder`.
+
+Instead of running the test command from that section, execute the
+following Release configuration test command:
 
 ```powershell
 try {
