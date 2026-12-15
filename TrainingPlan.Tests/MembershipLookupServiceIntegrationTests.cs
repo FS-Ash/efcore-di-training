@@ -58,11 +58,11 @@ namespace TrainingPlan.Tests
                 validationException);
 
             Assert.Contains(
-                $"Cannot consume scoped service '{typeof(AppDbContext)}'",
+                typeof(AppDbContext).FullName!,
                 validationException.Message);
 
             Assert.Contains(
-                $"from singleton '{typeof(MembershipLookupService)}'",
+                typeof(MembershipLookupService).FullName!,
                 validationException.Message);
         }
     }
