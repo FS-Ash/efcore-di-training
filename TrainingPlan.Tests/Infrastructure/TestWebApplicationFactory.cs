@@ -1,28 +1,30 @@
-﻿using Microsoft.AspNetCore.Hosting;
+﻿
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TrainingPlan.Data;
-using TrainingPlan.Tests.Interceptors;
-using Microsoft.AspNetCore.TestHost;
 
 namespace TrainingPlan.Tests.Infrastructure;
 
-public class SqliteWebApplicationFactory
+public class TestWebApplicationFactory
     : WebApplicationFactory<Program>
 {
-    private readonly SqliteConnection _connection;
+    private readonly TestDatabase _database;
     private readonly bool _shouldFail;
 
-    public SqliteWebApplicationFactory(bool shouldFail = false)
+    public TestWebApplicationFactory(bool shouldFail = false)
     {
         _shouldFail = shouldFail;
+        _database = new TestDatabase();
+    }
 
-        _connection = new SqliteConnection("DataSource=:memory:");
-        _connection.Open();
+    public Task InitializeDatabaseAsync()
+    {
+        return _database.InitializeAsync();
     }
 
     protected override void ConfigureWebHost(
@@ -37,13 +39,7 @@ public class SqliteWebApplicationFactory
 
             services.AddDbContext<AppDbContext>(options =>
             {
-                options.UseSqlite(_connection);
-
-                if (_shouldFail)
-                {
-                    options.AddInterceptors(
-                        new FailBeforeTransactionCommit());
-                }
+                _database.Configure(options, _shouldFail);
             });
         });
     }
@@ -58,7 +54,7 @@ public class SqliteWebApplicationFactory
         {
             if (disposing)
             {
-                _connection.Dispose();
+                _database.Dispose();
             }
         }
     }

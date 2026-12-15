@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server@sha256:cf8f0ab2ebe61feec2eed2629061a07d247f791c2a8ddda74a4ac9f06a291718
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: "Developer"
+          MSSQL_SA_PASSWORD: "TrainingPlan_CI_TestOnly!2026"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P TrainingPlan_CI_TestOnly!2026 -C -Q 'SELECT 1' -b"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 30s
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            TrainingPlan/packages.lock.json
+            TrainingPlan.Tests/packages.lock.json
+
+      - name: Restore dependencies
+        run: dotnet restore TrainingPlan.slnx --locked-mode
+
+      - name: Build backend
+        run: dotnet build TrainingPlan.slnx --configuration Release --no-restore
+
+      - name: Run xUnit tests (SQLite)
+        run: >
+          dotnet test TrainingPlan.slnx
+          --configuration Release
+          --no-build
+          --no-restore
+          --logger "console;verbosity=detailed"
+
+      - name: Run xUnit tests (SQL Server)
+        env:
+          TRAININGPLAN_TEST_SQLSERVER_CONNECTION_STRING: "Server=tcp:127.0.0.1,1433;Database=master;User Id=sa;Password=TrainingPlan_CI_TestOnly!2026;Encrypt=True;TrustServerCertificate=True;"
+        run: >
+          dotnet test TrainingPlan.slnx
+          --configuration Release
+          --no-build
+          --no-restore
+          --logger "console;verbosity=detailed"
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Vitest
+        run: npm test
+
+      - name: Build frontend
+        run: npm run build

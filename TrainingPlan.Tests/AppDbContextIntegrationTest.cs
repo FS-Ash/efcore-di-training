@@ -11,7 +11,7 @@ namespace TrainingPlan.Tests
         [Fact]
         public void DbContext_ShouldBeScoped()
         {
-            using var factory = new SqliteWebApplicationFactory();
+            using var factory = new TestWebApplicationFactory();
 
 
             using var scope1 = factory.Services.CreateScope();
